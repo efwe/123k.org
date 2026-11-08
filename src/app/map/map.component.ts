@@ -1,6 +1,5 @@
 import {
   AfterViewInit,
-  ChangeDetectionStrategy,
   Component,
   effect,
   ElementRef,
@@ -32,7 +31,6 @@ import {INITIAL_CENTER} from '../app.tokens';
       height: 100%
       width: 100%
   `],
-  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MapComponent implements OnDestroy, AfterViewInit {
   private map = signal<LeafletMap | undefined>(undefined);

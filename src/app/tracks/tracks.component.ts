@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, OnDestroy, signal, viewChild } from '@angular/core';
+import { Component, computed, effect, inject, OnDestroy, signal, viewChild } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
@@ -18,7 +18,6 @@ import { catchError, distinctUntilChanged, EMPTY, map, merge, switchMap, tap } f
   imports: [DatePipe, MapComponent, MatButtonModule, MatIconModule, MatTooltipModule, RouterLink],
   templateUrl: './tracks.component.html',
   styleUrl: './tracks.component.sass',
-  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TracksComponent implements OnDestroy {
   private trackService = inject(TrackService);

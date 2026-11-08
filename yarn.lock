@@ -172,13 +172,6 @@
     ora "9.4.0"
     rxjs "7.8.2"
 
-"@angular/animations@^22.0.0":
-  version "22.0.0"
-  resolved "https://registry.yarnpkg.com/@angular/animations/-/animations-22.0.0.tgz#0decf98c60b50a24c66c6c034b69180200f41665"
-  integrity sha512-Klo9ZiRj5ykXPliUmwy0eXvDad079YMy+Ob4EITSFSXVLRy55qv64/8SvWNtKEQPelF50H9O2vULoqpIvdWoAw==
-  dependencies:
-    tslib "^2.3.0"
-
 "@angular/build@^22.0.0":
   version "22.0.0"
   resolved "https://registry.yarnpkg.com/@angular/build/-/build-22.0.0.tgz#1c895660d74c61cc5148f0bdf88256b521d3c30c"

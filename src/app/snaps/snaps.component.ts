@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, output, signal} from '@angular/core';
+import {Component, computed, inject, input, linkedSignal, output, signal} from '@angular/core';
 import {SnapCardComponent} from './snap-card.component';
 import {MatPaginatorModule, PageEvent} from '@angular/material/paginator';
 import {Snap} from './snap.model';
@@ -45,7 +45,6 @@ import {map} from 'rxjs/operators';
     mat-paginator
       border-top: 1px solid rgba(0, 0, 0, 0.12)
   `,
-  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SnapsComponent {
   private breakpointObserver = inject(BreakpointObserver);

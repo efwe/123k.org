@@ -1,5 +1,4 @@
 import {
-  ChangeDetectionStrategy,
   Component,
   effect,
   inject,
@@ -75,7 +74,6 @@ import {MatTooltip} from '@angular/material/tooltip';
           background-color: #f4f4f4
           color: #000
   `],
-  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class GeoHashMapComponent {
   private readonly geoHashService = inject(GeoHashService);

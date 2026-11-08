@@ -1,5 +1,4 @@
 import {
-  ChangeDetectionStrategy,
   Component,
   effect,
   inject,
@@ -22,7 +21,6 @@ type SnapMarker = Marker & { snapId?: string };
     <app-map [center]="center()" (boundsChange)="boundsChange.emit($event)" />
   `,
   styles: [],
-  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SnapsMapComponent implements OnDestroy {
   mapComponent = viewChild.required(MapComponent);

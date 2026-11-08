@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, Component, inject, signal} from '@angular/core';
+import {Component, inject, signal} from '@angular/core';
 import {MatGridListModule} from '@angular/material/grid-list';
 import {SnapsMapComponent} from '../snaps/snaps-map.component';
 import {SnapsComponent} from '../snaps/snaps.component';
@@ -11,7 +11,6 @@ import {Snap} from '../snaps/snap.model';
   imports: [MatGridListModule, SnapsMapComponent, SnapsComponent],
   templateUrl: './main.html',
   styleUrl: './main.sass',
-  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Main {
   private snapsService = inject(SnapsService);

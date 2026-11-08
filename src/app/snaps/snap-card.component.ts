@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, input, output } from '@angular/core';
+import { Component, inject, input, output } from '@angular/core';
 import {DatePipe, NgOptimizedImage} from '@angular/common';
 import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
@@ -36,7 +36,6 @@ import { Snap } from './snap.model';
       display: block
       width: 100%
   `,
-  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SnapCardComponent {
   snap = input.required<Snap>();
@@ -82,7 +81,6 @@ export class SnapCardComponent {
       min-width: 300px
       min-height: 300px
   `,
-  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SnapImageDialogComponent {
   data = inject<{ imageUrl: string; title: string }>(MAT_DIALOG_DATA);

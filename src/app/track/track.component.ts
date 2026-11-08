@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, OnDestroy, signal, viewChild } from '@angular/core';
+import { Component, computed, effect, inject, OnDestroy, signal, viewChild } from '@angular/core';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -17,7 +17,6 @@ import { TracksViewState } from '../tracks/tracks-view-state.service';
   imports: [DatePipe, DecimalPipe, RouterLink, MatButtonModule, MatIconModule, MapComponent],
   templateUrl: './track.component.html',
   styleUrl: './track.component.sass',
-  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TrackComponent implements OnDestroy {
   private readonly route = inject(ActivatedRoute);
