@@ -121,7 +121,9 @@ export class SnapsMapComponent implements OnDestroy {
       marker.snapId = snap.id;
 
       marker.bindPopup(`
-        <img src="${snap.thumbNailUrl}" alt="${snap.title}" width="${snap.thumbNailWidth}" height="${snap.thumbNailHeight}" style="display: block; margin: 0 auto;">
+        <a href="${snap.imageUrl}" target="_blank" rel="noopener noreferrer">
+          <img src="${snap.thumbNailUrl}" alt="${snap.title}" width="${snap.thumbNailWidth}" height="${snap.thumbNailHeight}" style="display: block; margin: 0 auto;">
+        </a>
       `);
 
       marker.addTo(this.markersLayer);
