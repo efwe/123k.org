@@ -9,8 +9,8 @@ export const routes: Routes = [
   },
   {
     path: 'geohashing',
-    loadComponent: () =>
-      import('./geohashing/geo-hash-map.component').then((m) => m.GeoHashMapComponent),
+    redirectTo: 'geohashing/50/20',
+    pathMatch: 'full',
   },
   {
     path: 'geohashing/:lat/:lng',

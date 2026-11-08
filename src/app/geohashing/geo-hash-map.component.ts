@@ -9,7 +9,7 @@ import {
   viewChild
 } from '@angular/core';
 import {MapComponent} from '../map/map.component';
-import {Icon, LatLngBounds, LatLngExpression, Marker, Rectangle, LayerGroup, Circle} from 'leaflet';
+import {Icon, LatLng, LatLngBounds, LatLngExpression, Marker, Rectangle, LayerGroup, Circle} from 'leaflet';
 import {GEOHASH_CENTERS, INITIAL_CENTER} from '../app.tokens';
 import {GeoHashService} from './geo-hash.service';
 import {GeoHash} from './geo-hash.model';
@@ -79,7 +79,7 @@ import {MatTooltip} from '@angular/material/tooltip';
 })
 export class GeoHashMapComponent {
   private readonly geoHashService = inject(GeoHashService);
-  private readonly initialCenter = inject(INITIAL_CENTER) as [number, number];
+  private readonly initialCenter = new LatLng(inject(INITIAL_CENTER));
   private readonly geohashCenters = inject(GEOHASH_CENTERS);
 
   readonly mapComponent = viewChild.required(MapComponent);
@@ -91,8 +91,8 @@ export class GeoHashMapComponent {
   readonly boundsChange = output<LatLngBounds>();
 
   readonly graticule = signal<{ lat: number, lng: number }>({
-    lat: Math.floor(this.initialCenter[0]),
-    lng: Math.floor(this.initialCenter[1])
+    lat: Math.floor(this.initialCenter.lat),
+    lng: Math.floor(this.initialCenter.lng)
   });
 
   readonly mapCenter = signal<LatLngExpression>(this.initialCenter);
@@ -161,8 +161,8 @@ export class GeoHashMapComponent {
         this.mapCenter.set([latNum + 0.5, lngNum + 0.5]);
       } else {
         this.graticule.set({
-          lat: Math.floor(this.initialCenter[0]),
-          lng: Math.floor(this.initialCenter[1])
+          lat: Math.floor(this.initialCenter.lat),
+          lng: Math.floor(this.initialCenter.lng)
         });
         this.mapCenter.set(this.initialCenter);
       }
