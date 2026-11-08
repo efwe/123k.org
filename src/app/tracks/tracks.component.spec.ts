@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { Map as LeafletMap, Polyline } from 'leaflet';
+import { LeafletMap, Polyline } from 'leaflet';
 import { of, Subject } from 'rxjs';
 import { routes } from '../app.routes';
 import { TrackComponent } from '../track/track.component';

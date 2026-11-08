@@ -8,7 +8,7 @@ import {
   output,
   viewChild
 } from '@angular/core';
-import {Icon, LatLngBounds, LatLngExpression, LayerGroup, Map, Marker} from 'leaflet';
+import {LatLngBounds, LatLngExpression, LayerGroup, LeafletMap, Marker} from 'leaflet';
 import {MapComponent} from '../map/map.component';
 import {Snap} from './snap.model';
 import {INITIAL_CENTER} from '../app.tokens';
@@ -36,7 +36,7 @@ export class SnapsMapComponent implements OnDestroy {
   private markersLayer?: LayerGroup;
   private openedMarker?: SnapMarker;
 
-  private map?: Map;
+  private map?: LeafletMap;
   private mapListenersAttached = false;
 
   constructor() {
@@ -63,7 +63,7 @@ export class SnapsMapComponent implements OnDestroy {
     });
   }
 
-  private attachMapListenersOnce(map: Map) {
+  private attachMapListenersOnce(map: LeafletMap) {
     if (this.mapListenersAttached) return;
     this.mapListenersAttached = true;
 
@@ -105,7 +105,7 @@ export class SnapsMapComponent implements OnDestroy {
     }
   }
 
-  private renderMarkers(map: Map, snaps: Snap[]): void {
+  private renderMarkers(map: LeafletMap, snaps: Snap[]): void {
     if (!this.markersLayer) {
       this.markersLayer = new LayerGroup().addTo(map);
     }
@@ -114,9 +114,7 @@ export class SnapsMapComponent implements OnDestroy {
     this.openedMarker = undefined;
 
     for (const snap of snaps) {
-      const marker = new Marker(snap.location, {
-        icon: new Icon({ iconUrl: 'assets/leaflet/marker-icon.png' })
-      }) as SnapMarker;
+      const marker = new Marker(snap.location) as SnapMarker;
 
       marker.snapId = snap.id;
 

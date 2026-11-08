@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { Map as LeafletMap, Polyline } from 'leaflet';
+import { LeafletMap, Polyline } from 'leaflet';
 import { of, Subject, throwError } from 'rxjs';
 import { routes } from '../app.routes';
 import { MapComponent } from '../map/map.component';

@@ -28,16 +28,11 @@
               {
                 "glob": "**/*",
                 "input": "public"
-              },
-              {
-                "glob": "**/*",
-                "input": "node_modules/leaflet/dist/images",
-                "output": "assets/leaflet/"
               }
             ],
             "styles": [
               "src/styles.sass",
-              "node_modules/leaflet/dist/leaflet.css"
+              "leaflet/styles.css"
             ]
           },
           "configurations": {
@@ -83,7 +78,10 @@
           "defaultConfiguration": "development"
         },
         "test": {
-          "builder": "@angular/build:unit-test"
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "setupFiles": ["src/test-setup.ts"]
+          }
         }
       }
     }

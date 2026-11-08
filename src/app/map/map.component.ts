@@ -12,7 +12,7 @@ import {
   untracked,
   viewChild
 } from '@angular/core';
-import {LatLngBounds, LatLngExpression, Map, TileLayer} from 'leaflet';
+import {LatLngBounds, LatLngExpression, LeafletMap, TileLayer} from 'leaflet';
 import {INITIAL_CENTER} from '../app.tokens';
 
 
@@ -35,7 +35,7 @@ import {INITIAL_CENTER} from '../app.tokens';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MapComponent implements OnDestroy, AfterViewInit {
-  private map = signal<Map | undefined>(undefined);
+  private map = signal<LeafletMap | undefined>(undefined);
   private _bounds = signal<LatLngBounds | undefined>(undefined);
   private mapContainer = viewChild.required<ElementRef<HTMLDivElement>>('mapContainer');
 
@@ -64,7 +64,7 @@ export class MapComponent implements OnDestroy, AfterViewInit {
   }
 
   private initMap(): void {
-    const m = new Map(this.mapContainer().nativeElement).setView(this.center(), 13);
+    const m = new LeafletMap(this.mapContainer().nativeElement).setView(this.center(), 13);
 
     new TileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,

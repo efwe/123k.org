@@ -9,7 +9,7 @@ import { INITIAL_CENTER } from '../app.tokens';
 import { TrackService } from './track.service';
 import { Track } from './track.model';
 import { TracksViewState } from './tracks-view-state.service';
-import { LatLngExpression, Map as LeafletMap, Polyline } from 'leaflet';
+import { LatLngExpression, LeafletMap, Polyline } from 'leaflet';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { catchError, distinctUntilChanged, EMPTY, map, merge, switchMap, tap } from 'rxjs';
 
