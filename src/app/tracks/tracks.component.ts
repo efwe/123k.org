@@ -56,7 +56,9 @@ export class TracksComponent implements OnDestroy {
     let initialNavigation = true;
 
     this.trackService.findAll().pipe(takeUntilDestroyed()).subscribe(tracks => {
-      this.tracks.set(tracks);
+      this.tracks.set([...tracks].sort((a, b) =>
+        (Date.parse(b.startTime) || 0) - (Date.parse(a.startTime) || 0),
+      ));
     });
 
     this.route.queryParamMap.pipe(
