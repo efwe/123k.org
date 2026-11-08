@@ -18,9 +18,14 @@ export const routes: Routes = [
       import('./geohashing/geo-hash-map.component').then((m) => m.GeoHashMapComponent),
   },
   {
-    path: 'tracks',
-    loadComponent: () => import('./tracks/tracks.component').then((m) => m.TracksComponent),
+    // One route keeps the map and selections alive across /tracks and /tracks/:id.
+    matcher: segments => {
+      if (segments[0]?.path !== 'tracks' || segments.length > 2) return null;
+      return {
+        consumed: segments,
+        posParams: segments[1] ? { id: segments[1] } : undefined,
+      };
+    },
+    component: TracksComponent,
   },
-  { path: 'tracks', component: TracksComponent },
-  { path: 'tracks/:id', component: TracksComponent },
 ];
