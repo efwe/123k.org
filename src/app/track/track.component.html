@@ -1,0 +1,58 @@
+<main class="track-page" [attr.aria-busy]="loading()">
+  <a mat-button routerLink="/tracks" [queryParams]="backQueryParams" class="back-link">
+    <mat-icon>arrow_back</mat-icon>
+    Back to tracks
+  </a>
+
+  @if (loading()) {
+    <p class="page-status" role="status">Loading track…</p>
+  } @else if (error(); as message) {
+    <div class="page-status">
+      <p role="alert">{{ message }}</p>
+      <button mat-stroked-button type="button" (click)="retry()">Try again</button>
+    </div>
+  } @else if (track(); as track) {
+    <header class="track-header">
+      <h1>{{ track.title }}</h1>
+      <p class="track-date">{{ track.startTime | date:'fullDate' }}</p>
+    </header>
+
+    <dl class="track-stats" aria-label="Track summary">
+      <div>
+        <dt>Distance</dt>
+        <dd>
+          @if (distanceKm() != null) {
+            {{ distanceKm() | number:'1.2-2' }} <span class="unit">km</span>
+          } @else { — }
+        </dd>
+      </div>
+      <div>
+        <dt>Elapsed time</dt>
+        <dd>{{ duration() ?? '—' }}</dd>
+      </div>
+      <div>
+        <dt>Start</dt>
+        <dd class="date-value">{{ (track.startTime | date:'medium') ?? '—' }}</dd>
+      </div>
+      <div>
+        <dt>End</dt>
+        <dd class="date-value">{{ (track.endTime | date:'medium') ?? '—' }}</dd>
+      </div>
+    </dl>
+
+    @if (track.trackPoints.length) {
+      <section class="track-map" aria-label="Track map">
+        <app-map />
+      </section>
+    } @else {
+      <p class="empty-map">No location data is available for this track.</p>
+    }
+
+    @if (track.description) {
+      <section class="track-description" aria-labelledby="description-heading">
+        <h2 id="description-heading">About this track</h2>
+        <p>{{ track.description }}</p>
+      </section>
+    }
+  }
+</main>

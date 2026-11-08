@@ -9,6 +9,7 @@ import {
   OnDestroy,
   output,
   signal,
+  untracked,
   viewChild
 } from '@angular/core';
 import {LatLngBounds, LatLngExpression, Map, TileLayer} from 'leaflet';
@@ -47,7 +48,9 @@ export class MapComponent implements OnDestroy, AfterViewInit {
   constructor() {
     effect(() => {
       const c = this.center();
-      const m = this.map();
+      // initMap already applies the initial center. React only to later input changes,
+      // so map readiness cannot overwrite a track's fitted bounds.
+      const m = untracked(this.map);
       if (m) {
         m.setView(c, m.getZoom());
       }

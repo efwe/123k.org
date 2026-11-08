@@ -1,6 +1,6 @@
 <div class="tracks-layout">
   <div class="map-panel">
-    <app-map />
+    <app-map [center]="mapCenter" />
   </div>
 
   <section class="tracks-panel" aria-label="Tracks">
@@ -20,6 +20,12 @@
             <span class="track-title">{{ track.title }}</span>
             <span class="track-date">{{ track.startTime | date:'short' }}</span>
           </button>
+          <a
+            mat-button
+            class="track-details"
+            [routerLink]="['/tracks', track.id]"
+            [attr.aria-label]="'Details for ' + track.title"
+          >Details</a>
           @if (selectedTrackIds().has(track.id)) {
             <button
               mat-icon-button
