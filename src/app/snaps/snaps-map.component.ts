@@ -1,8 +1,10 @@
+import {formatDate} from '@angular/common';
 import {
   Component,
   effect,
   inject,
   input,
+  LOCALE_ID,
   OnDestroy,
   output,
   viewChild
@@ -32,6 +34,7 @@ export class SnapsMapComponent implements OnDestroy {
   clearSelection = output<void>();
 
   private markersLayer?: LayerGroup;
+  private readonly locale = inject(LOCALE_ID);
   private openedMarker?: SnapMarker;
 
   private map?: LeafletMap;
@@ -120,6 +123,7 @@ export class SnapsMapComponent implements OnDestroy {
         <a href="${snap.imageUrl}" target="_blank" rel="noopener noreferrer">
           <img src="${snap.thumbNailUrl}" alt="${snap.title}" width="${snap.thumbNailWidth}" height="${snap.thumbNailHeight}" style="display: block; margin: 0 auto;">
         </a>
+        ${formatDate(snap.dateTaken, 'dd/MM/yyyy HH:mm', this.locale)}
       `);
 
       marker.addTo(this.markersLayer);
