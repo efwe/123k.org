@@ -3,34 +3,61 @@ import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { LeafletMap, Polyline } from 'leaflet';
+import { LeafletMap, Marker, Polyline } from 'leaflet';
 import { of, Subject, throwError } from 'rxjs';
 import { routes } from '../app.routes';
 import { MapComponent } from '../map/map.component';
 import { Track } from '../tracks/track.model';
 import { TrackService } from '../tracks/track.service';
 import { TrackComponent } from './track.component';
+import { SnapsService } from '../snaps/snaps.service';
+import { Snap } from '../snaps/snap.model';
+import { SnapCardComponent, SnapImageDialogComponent } from '../snaps/snap-card.component';
+import { MatDialog } from '@angular/material/dialog';
 
 const track = {
   id: 'first', title: 'A walk in the hills', description: 'Along the ridge.\nBack through the woods.',
   startTime: '2026-11-08T10:00:00Z', endTime: '2026-11-08T11:30:00Z', distance: 12345,
+  boundingBox: {
+    southWest: { location: [50, 20] }, northEast: { location: [50.1, 20.1] },
+    southEast: { location: [50, 20.1] }, northWest: { location: [50.1, 20] },
+  },
   trackPoints: [{ location: [50, 20] }, { location: [50.1, 20.1] }],
 } as unknown as Track;
+
+function snap(id: string, dateTaken: string): Snap {
+  return {
+    id, title: id, snapId: 1, secret: '', server: '', location: [50, 20], dateTaken,
+    thumbNailUrl: `${id}-thumb.jpg`, thumbNailWidth: 100, thumbNailHeight: 75,
+    imageUrl: `${id}.jpg`, imageWidth: 1000, imageHeight: 750,
+  };
+}
 
 describe('Track detail page', () => {
   let harness: RouterTestingHarness;
   let service: { findAll: ReturnType<typeof vi.fn>; getTrack: ReturnType<typeof vi.fn> };
+  let snapsService: { getSnaps: ReturnType<typeof vi.fn> };
 
   beforeEach(async () => {
     service = { findAll: vi.fn(() => of([])), getTrack: vi.fn(() => of(track)) };
+    snapsService = { getSnaps: vi.fn(() => of([])) };
     TestBed.configureTestingModule({
-      providers: [provideRouter(routes), { provide: TrackService, useValue: service }],
+      providers: [
+        provideRouter(routes), { provide: TrackService, useValue: service },
+        { provide: SnapsService, useValue: snapsService },
+      ],
     });
     harness = await RouterTestingHarness.create();
   });
 
   function detailMap(): LeafletMap {
     return harness.routeDebugElement!.query(By.directive(MapComponent)).componentInstance.leafletMap();
+  }
+
+  function snapMarkers(): Marker[] {
+    const markers: Marker[] = [];
+    detailMap().eachLayer(layer => { if (layer instanceof Marker) markers.push(layer); });
+    return markers;
   }
 
   it('opens a direct deep link with its title, description, statistics, and track map', async () => {
@@ -114,5 +141,132 @@ describe('Track detail page', () => {
     expect(harness.routeNativeElement!.querySelector('.empty-map')?.textContent).toContain('No location data');
     expect(harness.routeNativeElement!.querySelector('app-map')).toBeNull();
     expect(harness.routeNativeElement!.querySelector('.track-description')).toBeNull();
+  });
+
+  it('shows only walk snaps in the sidebar, capped at four, and all fetched snaps as markers', async () => {
+    snapsService.getSnaps.mockReturnValue(of([
+      snap('outside', '2026-11-08T09:59:59Z'),
+      snap('start', track.startTime),
+      snap('invalid', 'unknown'),
+      snap('offset', '2026-11-08T12:00:00+01:00'),
+      snap('end', track.endTime),
+      snap('after', '2026-11-08T11:30:01Z'),
+      snap('fourth', '2026-11-08T10:30:00Z'),
+      snap('fifth', '2026-11-08T10:45:00Z'),
+    ]));
+    await harness.navigateByUrl('/tracks/first', TrackComponent);
+    const bounds = snapsService.getSnaps.mock.calls[0][0];
+    expect(bounds.getSouth()).toBeCloseTo(49.991, 3);
+    expect(bounds.getNorth()).toBeCloseTo(50.109, 3);
+    expect(bounds.getWest()).toBeCloseTo(19.986, 3);
+    expect(bounds.getEast()).toBeCloseTo(20.114, 3);
+    const cards = [...harness.routeNativeElement!.querySelectorAll('.track-snap')];
+    expect(cards.map(card => card.querySelector('mat-card')?.getAttribute('aria-label')))
+      .toEqual(['View start', 'View offset', 'View end', 'View fourth']);
+    expect(snapMarkers()).toHaveLength(8);
+    expect(harness.routeNativeElement!.querySelector('#snaps-heading')?.textContent).toBe('During this walk');
+    detailMap().setView([48, 18], 9, { animate: false });
+    await harness.fixture.whenStable();
+    expect(snapsService.getSnaps).toHaveBeenCalledTimes(1);
+  });
+
+  it('renders nearby snaps only on the map with linked thumbnail popups', async () => {
+    const photo = snap('nearby', '2018-05-06T19:35:00Z');
+    photo.title = 'Woods <and> hills';
+    snapsService.getSnaps.mockReturnValue(of([photo]));
+    await harness.navigateByUrl('/tracks/first', TrackComponent);
+    expect(harness.routeNativeElement!.querySelector('app-snap-card')).toBeNull();
+    expect(harness.routeNativeElement!.querySelector('.track-snaps')?.textContent)
+      .toContain('No snaps taken during this walk.');
+    const markers = snapMarkers();
+    expect(markers).toHaveLength(1);
+    markers[0].openPopup();
+    await harness.fixture.whenStable();
+    const popup = harness.routeNativeElement!.querySelector('.leaflet-popup-content')!;
+    expect(popup.querySelector('img')?.getAttribute('src')).toBe(photo.thumbNailUrl);
+    expect(popup.querySelector('img')?.getAttribute('alt')).toBe(photo.title);
+    expect(popup.querySelector('a')?.getAttribute('href')).toBe(photo.imageUrl);
+    expect(popup.querySelector('a')?.getAttribute('target')).toBe('_blank');
+    expect(popup.textContent).toContain('06/05/2018');
+  });
+
+  it('opens the existing image dialog from a snap card', async () => {
+    const photo = snap('photo', track.startTime);
+    snapsService.getSnaps.mockReturnValue(of([photo]));
+    await harness.navigateByUrl('/tracks/first', TrackComponent);
+    const dialog = harness.routeDebugElement!.query(By.directive(SnapCardComponent)).injector.get(MatDialog);
+    const open = vi.spyOn(dialog, 'open');
+    const map = detailMap();
+    const fitBounds = vi.spyOn(map, 'fitBounds');
+    const setView = vi.spyOn(map, 'setView');
+    harness.routeNativeElement!.querySelector<HTMLElement>('mat-card')!.click();
+    await harness.fixture.whenStable();
+    expect(open).toHaveBeenCalledWith(SnapImageDialogComponent, expect.objectContaining({
+      data: { imageUrl: photo.imageUrl, title: photo.dateTaken },
+    }));
+    expect(document.querySelector('mat-dialog-container')).not.toBeNull();
+    expect(fitBounds).not.toHaveBeenCalled();
+    expect(setView).not.toHaveBeenCalled();
+    expect(snapMarkers()[0].isPopupOpen()).toBe(false);
+    dialog.closeAll();
+  });
+
+  it('includes a walk photo outside the original bounds using explicit UTC and CET timestamps', async () => {
+    const boundingBox = {
+      southWest: { location: [50.76341154053807, 20.411318074911833] },
+      northEast: { location: [50.77513916417956, 20.418680319562554] },
+      southEast: { location: [50.76341154053807, 20.418680319562554] },
+      northWest: { location: [50.77513916417956, 20.411318074911833] },
+    };
+    service.getTrack.mockReturnValueOnce(of({
+      ...track, boundingBox, startTime: '2026-11-07T13:31:15Z', endTime: '2026-11-07T14:31:03Z',
+    }));
+    const photo = { ...snap('55638799591', '2026-11-07T14:44:06+01:00'), location: [50.758152, 20.405205] };
+    snapsService.getSnaps.mockImplementation(bounds => of(bounds.contains(photo.location) ? [photo] : []));
+    await harness.navigateByUrl('/tracks/first', TrackComponent);
+    expect(harness.routeNativeElement!.querySelectorAll('app-snap-card')).toHaveLength(1);
+    expect(harness.routeNativeElement!.querySelector('.during-walk')).not.toBeNull();
+    expect(snapMarkers()).toHaveLength(1);
+    expect(boundingBox.southWest.location).toEqual([50.76341154053807, 20.411318074911833]);
+  });
+
+  it('keeps the track visible while snaps load, and retries failed snaps independently', async () => {
+    const pending = new Subject<Snap[]>();
+    snapsService.getSnaps.mockReturnValueOnce(pending);
+    await harness.navigateByUrl('/tracks/first', TrackComponent);
+    expect(harness.routeNativeElement!.querySelector('h1')?.textContent).toBe(track.title);
+    expect(harness.routeNativeElement!.querySelector('.track-snaps [role="status"]')?.textContent)
+      .toContain('Loading snaps');
+    pending.error(new Error('Offline'));
+    await harness.fixture.whenStable();
+    expect(harness.routeNativeElement!.querySelector('.track-snaps [role="alert"]')?.textContent)
+      .toContain('Could not load snaps');
+    harness.routeNativeElement!.querySelector<HTMLButtonElement>('.track-snaps button')!.click();
+    await harness.fixture.whenStable();
+    expect(snapsService.getSnaps).toHaveBeenCalledTimes(2);
+    expect(service.getTrack).toHaveBeenCalledTimes(1);
+    expect(harness.routeNativeElement!.querySelector('.track-snaps')?.textContent).toContain('No snaps');
+  });
+
+  it('cancels stale snaps on navigation and skips requests without usable bounds', async () => {
+    const pending = new Subject<Snap[]>();
+    snapsService.getSnaps.mockReturnValueOnce(pending);
+    await harness.navigateByUrl('/tracks/first', TrackComponent);
+    service.getTrack.mockReturnValueOnce(of({ ...track, id: 'second', boundingBox: undefined }));
+    await harness.navigateByUrl('/tracks/second', TrackComponent);
+    pending.next([snap('stale', track.startTime)]);
+    await harness.fixture.whenStable();
+    expect(snapsService.getSnaps).toHaveBeenCalledTimes(1);
+    expect(harness.routeNativeElement!.querySelector('app-snap-card')).toBeNull();
+    expect(snapMarkers()).toHaveLength(0);
+  });
+
+  it('removes the previous walk markers when navigating to another track', async () => {
+    snapsService.getSnaps.mockReturnValueOnce(of([snap('old', track.startTime)]));
+    await harness.navigateByUrl('/tracks/first', TrackComponent);
+    expect(snapMarkers()).toHaveLength(1);
+    await harness.navigateByUrl('/tracks/second', TrackComponent);
+    expect(snapMarkers()).toHaveLength(0);
+    expect(harness.routeNativeElement!.querySelector('app-snap-card')).toBeNull();
   });
 });

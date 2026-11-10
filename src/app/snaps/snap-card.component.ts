@@ -9,10 +9,10 @@ import { Snap } from './snap.model';
   selector: 'app-snap-card',
   imports: [NgOptimizedImage, MatCardModule, MatButtonModule, MatDialogModule],
   template: `
-    <mat-card class="snap-card" (click)="onCardClick()" (keydown.enter)="onCardClick()" tabindex="0" role="button" [attr.aria-label]="'View ' + snap().title">
+    <mat-card class="snap-card" (click)="onCardClick()" (keydown.enter)="onCardClick()" (keydown.space)="$event.preventDefault(); onCardClick()" tabindex="0" role="button" [attr.aria-label]="'View ' + snap().title">
       <div class="thumbnail-container">
         <img mat-card-image
-             [ngSrc]="snap().imageUrl"
+             [ngSrc]="snap().thumbNailUrl || snap().imageUrl"
              [alt]="snap().title"
              fill
              style="object-fit: cover;">

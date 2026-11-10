@@ -1,34 +1,50 @@
-import { Component, computed, effect, inject, OnDestroy, signal, viewChild } from '@angular/core';
+import { Component, computed, effect, inject, LOCALE_ID, OnDestroy, signal, viewChild } from '@angular/core';
 import { DatePipe, DecimalPipe } from '@angular/common';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { catchError, combineLatest, distinctUntilChanged, map, of, startWith, Subject, switchMap } from 'rxjs';
-import { Polyline } from 'leaflet';
+import { LatLngBounds, LayerGroup, Polyline } from 'leaflet';
 import { MapComponent } from '../map/map.component';
 import { Track } from '../tracks/track.model';
 import { TrackService } from '../tracks/track.service';
 import { TracksViewState } from '../tracks/tracks-view-state.service';
+import { Snap } from '../snaps/snap.model';
+import { SnapsService } from '../snaps/snaps.service';
+import { SnapCardComponent } from '../snaps/snap-card.component';
+import { createSnapMarker } from '../snaps/snap-marker';
+
+const TRACK_SNAPS_MARGIN_METERS = 1_000;
 
 @Component({
   selector: 'app-track',
-  imports: [DatePipe, DecimalPipe, RouterLink, MatButtonModule, MatIconModule, MapComponent],
+  imports: [DatePipe, DecimalPipe, RouterLink, MatButtonModule, MatIconModule, MapComponent, SnapCardComponent],
   templateUrl: './track.component.html',
   styleUrl: './track.component.sass',
 })
 export class TrackComponent implements OnDestroy {
   private readonly route = inject(ActivatedRoute);
   private readonly trackService = inject(TrackService);
+  private readonly snapsService = inject(SnapsService);
   private readonly viewState = inject(TracksViewState);
   private readonly retry$ = new Subject<void>();
+  private readonly retrySnaps$ = new Subject<void>();
   private readonly mapComponent = viewChild(MapComponent);
+  private readonly locale = inject(LOCALE_ID);
   private polyline: Polyline | undefined;
+  private snapMarkers: LayerGroup | undefined;
 
   readonly track = signal<Track | undefined>(undefined);
   readonly loading = signal(true);
   readonly error = signal<string | undefined>(undefined);
+  readonly snaps = signal<Snap[]>([]);
+  readonly snapsLoading = signal(false);
+  readonly snapsError = signal<string | undefined>(undefined);
+  readonly visibleSnaps = computed(() => this.snaps()
+    .filter(snap => this.isDuringWalk(snap))
+    .slice(0, 4));
   readonly backQueryParams = this.viewState.selectedIds.length
     ? { selected: this.viewState.selectedIds.join(',') } : {};
   readonly distanceKm = computed(() => {
@@ -69,6 +85,47 @@ export class TrackComponent implements OnDestroy {
       this.loading.set(false);
     });
 
+    combineLatest([
+      toObservable(this.track),
+      this.retrySnaps$.pipe(startWith(undefined)),
+    ]).pipe(
+      switchMap(([track]) => {
+        this.snaps.set([]);
+        this.snapsError.set(undefined);
+        this.snapsLoading.set(false);
+        const southWest = track?.boundingBox?.southWest?.location;
+        const northEast = track?.boundingBox?.northEast?.location;
+        if (!southWest || !northEast ||
+            ![...southWest, ...northEast].every(Number.isFinite)) return of([]);
+        const bounds = new LatLngBounds(southWest, northEast);
+        if (!bounds.isValid()) return of([]);
+        // Allow for differences between camera and track locations, even on short tracks.
+        // Leaflet's toBounds takes the full width, so double the per-side margin.
+        const searchBounds = bounds.getSouthWest().toBounds(2 * TRACK_SNAPS_MARGIN_METERS)
+          .extend(bounds.getNorthEast().toBounds(2 * TRACK_SNAPS_MARGIN_METERS));
+        this.snapsLoading.set(true);
+        return this.snapsService.getSnaps(searchBounds).pipe(
+          catchError(() => {
+            this.snapsError.set('Could not load snaps. Please try again.');
+            return of([]);
+          }),
+        );
+      }),
+      takeUntilDestroyed(),
+    ).subscribe(snaps => {
+      this.snaps.set(snaps);
+      this.snapsLoading.set(false);
+    });
+
+    effect(() => {
+      const map = this.mapComponent()?.leafletMap();
+      const snaps = this.snaps();
+      this.snapMarkers?.remove();
+      this.snapMarkers = undefined;
+      if (!map) return;
+      this.snapMarkers = new LayerGroup(snaps.map(snap => createSnapMarker(snap, this.locale))).addTo(map);
+    });
+
     effect(() => {
       const track = this.track();
       const map = this.mapComponent()?.leafletMap();
@@ -86,7 +143,19 @@ export class TrackComponent implements OnDestroy {
     this.retry$.next();
   }
 
+  retrySnaps(): void {
+    this.retrySnaps$.next();
+  }
+
+  private isDuringWalk(snap: Snap): boolean {
+    const track = this.track();
+    if (!track) return false;
+    const taken = Date.parse(snap.dateTaken);
+    return taken >= Date.parse(track.startTime) && taken <= Date.parse(track.endTime);
+  }
+
   ngOnDestroy(): void {
     this.polyline?.remove();
+    this.snapMarkers?.remove();
   }
 }

@@ -1,4 +1,3 @@
-import {formatDate} from '@angular/common';
 import {
   Component,
   effect,
@@ -13,6 +12,7 @@ import {LatLngBounds, LatLngExpression, LayerGroup, LeafletMap, Marker} from 'le
 import {MapComponent} from '../map/map.component';
 import {Snap} from './snap.model';
 import {INITIAL_CENTER} from '../app.tokens';
+import {createSnapMarker} from './snap-marker';
 
 type SnapMarker = Marker & { snapId?: string };
 
@@ -115,16 +115,9 @@ export class SnapsMapComponent implements OnDestroy {
     this.openedMarker = undefined;
 
     for (const snap of snaps) {
-      const marker = new Marker(snap.location) as SnapMarker;
+      const marker = createSnapMarker(snap, this.locale) as SnapMarker;
 
       marker.snapId = snap.id;
-
-      marker.bindPopup(`
-        <a href="${snap.imageUrl}" target="_blank" rel="noopener noreferrer">
-          <img src="${snap.thumbNailUrl}" alt="${snap.title}" width="${snap.thumbNailWidth}" height="${snap.thumbNailHeight}" style="display: block; margin: 0 auto;">
-        </a>
-        ${formatDate(snap.dateTaken, 'dd/MM/yyyy HH:mm', this.locale)}
-      `);
 
       marker.addTo(this.markersLayer);
     }

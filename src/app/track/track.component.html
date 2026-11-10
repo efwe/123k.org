@@ -40,13 +40,35 @@
       </div>
     </dl>
 
-    @if (track.trackPoints.length) {
-      <section class="track-map" aria-label="Track map">
-        <app-map />
+    <div class="track-content">
+      <section class="track-snaps" aria-labelledby="snaps-heading" [attr.aria-busy]="snapsLoading()">
+        <h2 id="snaps-heading">During this walk</h2>
+        @if (snapsLoading()) {
+          <p role="status">Loading snaps…</p>
+        } @else if (snapsError(); as message) {
+          <p role="alert">{{ message }}</p>
+          <button mat-stroked-button type="button" (click)="retrySnaps()">Try again</button>
+        } @else {
+          <div class="snap-list">
+            @for (snap of visibleSnaps(); track snap.id) {
+              <figure class="track-snap during-walk">
+                <app-snap-card #card [snap]="snap" (cardClick)="card.openImage()" />
+              </figure>
+            } @empty {
+              <p>No snaps taken during this walk.</p>
+            }
+          </div>
+        }
       </section>
-    } @else {
-      <p class="empty-map">No location data is available for this track.</p>
-    }
+
+      @if (track.trackPoints.length) {
+        <section class="track-map" aria-label="Track map">
+          <app-map />
+        </section>
+      } @else {
+        <p class="empty-map">No location data is available for this track.</p>
+      }
+    </div>
 
     @if (track.description) {
       <section class="track-description" aria-labelledby="description-heading">

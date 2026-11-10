@@ -8,6 +8,7 @@ import { TrackComponent } from '../track/track.component';
 import { Track } from './track.model';
 import { TrackService } from './track.service';
 import { TracksComponent } from './tracks.component';
+import { SnapsService } from '../snaps/snaps.service';
 
 const first = {
   id: 'first', title: 'First track', startTime: '2026-11-08T10:00:00Z',
@@ -41,7 +42,10 @@ describe('Tracks multi-selection', () => {
       getTrack: vi.fn((id: string) => of(id === first.id ? first : second)),
     };
     TestBed.configureTestingModule({
-      providers: [provideRouter(routes), { provide: TrackService, useValue: service }],
+      providers: [
+        provideRouter(routes), { provide: TrackService, useValue: service },
+        { provide: SnapsService, useValue: { getSnaps: vi.fn(() => of([])) } },
+      ],
     });
     harness = await RouterTestingHarness.create();
   });
