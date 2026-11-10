@@ -230,6 +230,30 @@ describe('Track detail page', () => {
     expect(boundingBox.southWest.location).toEqual([50.76341154053807, 20.411318074911833]);
   });
 
+  it('keeps the track framing when snaps outside the track bounds arrive', async () => {
+    const pending = new Subject<Snap[]>();
+    snapsService.getSnaps.mockReturnValueOnce(pending);
+    await harness.navigateByUrl('/tracks/first', TrackComponent);
+    const map = detailMap();
+    const fitBounds = vi.spyOn(map, 'fitBounds');
+    const initialCenter = map.getCenter();
+    const initialZoom = map.getZoom();
+    const walkPhoto: Snap = { ...snap('walk', track.startTime), location: [49.995, 19.995] };
+    const nearbyPhoto: Snap = { ...snap('nearby', '2018-05-06T19:35:00Z'), location: [50.105, 20.105] };
+    pending.next([walkPhoto, nearbyPhoto]);
+    await harness.fixture.whenStable();
+
+    expect(snapMarkers()).toHaveLength(2);
+    expect(harness.routeNativeElement!.querySelectorAll('app-snap-card')).toHaveLength(1);
+    expect(fitBounds).not.toHaveBeenCalled();
+    expect(map.getCenter()).toEqual(initialCenter);
+    expect(map.getZoom()).toBe(initialZoom);
+
+    map.setView([48, 18], 9, { animate: false });
+    await harness.fixture.whenStable();
+    expect(fitBounds).not.toHaveBeenCalled();
+  });
+
   it('keeps the track visible while snaps load, and retries failed snaps independently', async () => {
     const pending = new Subject<Snap[]>();
     snapsService.getSnaps.mockReturnValueOnce(pending);
