@@ -8,6 +8,9 @@ export interface Snap {
   thumbNailUrl: string;
   thumbNailWidth: number;
   thumbNailHeight: number;
+  previewUrl: string;
+  previewWidth: number;
+  previewHeight: number;
   imageUrl: string;
   imageWidth: number;
   imageHeight: number;

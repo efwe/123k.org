@@ -12,7 +12,7 @@ import { Snap } from './snap.model';
     <mat-card class="snap-card" (click)="onCardClick()" (keydown.enter)="onCardClick()" (keydown.space)="$event.preventDefault(); onCardClick()" tabindex="0" role="button" [attr.aria-label]="'View ' + snap().title">
       <div class="thumbnail-container">
         <img mat-card-image
-             [ngSrc]="snap().thumbNailUrl || snap().imageUrl"
+             [ngSrc]="snap().previewUrl || snap().imageUrl"
              [alt]="snap().title"
              fill
              style="object-fit: cover;">

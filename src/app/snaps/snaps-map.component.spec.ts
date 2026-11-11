@@ -6,6 +6,7 @@ import { SnapsMapComponent } from './snaps-map.component';
 const snap: Snap = {
   id: 'photo', title: 'A photo', snapId: 1, secret: '', server: '',
   location: [50, 20], thumbNailUrl: 'thumbnail.jpg', thumbNailWidth: 100, thumbNailHeight: 75,
+  previewUrl: 'preview.jpg', previewWidth: 640, previewHeight: 480,
   imageUrl: 'photo.jpg', imageWidth: 1000, imageHeight: 750, dateTaken: '2026-11-08',
 };
 

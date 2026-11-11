@@ -29,6 +29,7 @@ function snap(id: string, dateTaken: string): Snap {
   return {
     id, title: id, snapId: 1, secret: '', server: '', location: [50, 20], dateTaken,
     thumbNailUrl: `${id}-thumb.jpg`, thumbNailWidth: 100, thumbNailHeight: 75,
+    previewUrl: `${id}-preview.jpg`, previewWidth: 640, previewHeight: 480,
     imageUrl: `${id}.jpg`, imageWidth: 1000, imageHeight: 750,
   };
 }
