@@ -1,4 +1,4 @@
-import {Component, inject, signal} from '@angular/core';
+import {Component, inject, signal, viewChild} from '@angular/core';
 import {MatGridListModule} from '@angular/material/grid-list';
 import {SnapsMapComponent} from '../snaps/snaps-map.component';
 import {SnapsComponent} from '../snaps/snaps.component';
@@ -14,9 +14,15 @@ import {Snap} from '../snaps/snap.model';
 })
 export class Main {
   private snapsService = inject(SnapsService);
+  private readonly snapsMap = viewChild.required(SnapsMapComponent);
 
   snaps = signal<Snap[]>([]);
   selectedSnap = signal<Snap | undefined>(undefined);
+
+  resetView() {
+    this.selectedSnap.set(undefined);
+    this.snapsMap().mapComponent().resetView();
+  }
 
   onBoundsChange(bounds: LatLngBounds) {
     this.snapsService.getSnaps(bounds).subscribe(snaps => {

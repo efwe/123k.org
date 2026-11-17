@@ -33,6 +33,7 @@ import {INITIAL_CENTER} from '../app.tokens';
   `],
 })
 export class MapComponent implements OnDestroy, AfterViewInit {
+  private readonly initialZoom = 13;
   private map = signal<LeafletMap | undefined>(undefined);
   private _bounds = signal<LatLngBounds | undefined>(undefined);
   private mapContainer = viewChild.required<ElementRef<HTMLDivElement>>('mapContainer');
@@ -42,6 +43,10 @@ export class MapComponent implements OnDestroy, AfterViewInit {
 
   readonly leafletMap = this.map.asReadonly();
   readonly bounds = this._bounds.asReadonly();
+
+  resetView(): void {
+    this.map()?.stop().setView(this.center(), this.initialZoom, { animate: false });
+  }
 
   constructor() {
     effect(() => {
@@ -62,7 +67,7 @@ export class MapComponent implements OnDestroy, AfterViewInit {
   }
 
   private initMap(): void {
-    const m = new LeafletMap(this.mapContainer().nativeElement).setView(this.center(), 13);
+    const m = new LeafletMap(this.mapContainer().nativeElement).setView(this.center(), this.initialZoom);
 
     new TileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
