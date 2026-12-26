@@ -6,7 +6,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { catchError, combineLatest, distinctUntilChanged, map, of, startWith, Subject, switchMap } from 'rxjs';
-import { LatLngBounds, LayerGroup, Polyline } from 'leaflet';
+import {DefaultIcon, Icon, LatLngBounds, LayerGroup, Marker, Polyline} from 'leaflet';
 import { MapComponent } from '../map/map.component';
 import { Track } from '../tracks/track.model';
 import { TrackService } from '../tracks/track.service';
@@ -34,16 +34,23 @@ export class TrackComponent implements OnDestroy {
   private readonly mapComponent = viewChild(MapComponent);
   private readonly locale = inject(LOCALE_ID);
   private polyline: Polyline | undefined;
+  private geoHashMarker: Marker | undefined;
   private snapMarkers: LayerGroup | undefined;
 
   readonly track = signal<Track | undefined>(undefined);
   readonly loading = signal(true);
   readonly error = signal<string | undefined>(undefined);
+  readonly geoHashDescription = computed(() => {
+    const geoHash = this.track()?.geoHash;
+    if (!geoHash) return undefined;
+    const [lat, lon] = geoHash.location;
+    return `Geohash for ${geoHash.date} is ${lat.toFixed(6)}/${lon.toFixed(6)}`;
+  });
   readonly snaps = signal<Snap[]>([]);
   readonly snapsLoading = signal(false);
   readonly snapsError = signal<string | undefined>(undefined);
   readonly visibleSnaps = computed(() => this.snaps()
-    .filter(snap => this.isDuringWalk(snap))
+    .filter(snap => this.isDuringActivity(snap))
     .slice(0, 4));
   readonly backQueryParams = this.viewState.selectedIds.length
     ? { selected: this.viewState.selectedIds.join(',') } : {};
@@ -131,10 +138,23 @@ export class TrackComponent implements OnDestroy {
       const map = this.mapComponent()?.leafletMap();
       this.polyline?.remove();
       this.polyline = undefined;
+      this.geoHashMarker?.remove();
+      this.geoHashMarker = undefined;
       if (!track || !map) return;
       const points = track.trackPoints.map(point => point.location as unknown as [number, number]);
       this.polyline = new Polyline(points, { color: 'DarkSlateGray', weight: 5 }).addTo(map);
       const bounds = this.polyline.getBounds();
+      if (track.geoHash) {
+        const label = this.geoHashDescription()!;
+        const popup = document.createElement('span');
+        popup.textContent = label;
+        this.geoHashMarker = new Marker(track.geoHash.location, {
+          icon: new DefaultIcon({ color: 'crimson' }),
+          title: label,
+          alt: label,
+        }).bindPopup(popup).addTo(map);
+        bounds.extend(track.geoHash.location);
+      }
       if (bounds.isValid()) map.fitBounds(bounds, { padding: [24, 24], maxZoom: 16 });
     });
   }
@@ -147,7 +167,7 @@ export class TrackComponent implements OnDestroy {
     this.retrySnaps$.next();
   }
 
-  private isDuringWalk(snap: Snap): boolean {
+  private isDuringActivity(snap: Snap): boolean {
     const track = this.track();
     if (!track) return false;
     const taken = Date.parse(snap.dateTaken);
@@ -156,6 +176,7 @@ export class TrackComponent implements OnDestroy {
 
   ngOnDestroy(): void {
     this.polyline?.remove();
+    this.geoHashMarker?.remove();
     this.snapMarkers?.remove();
   }
 }

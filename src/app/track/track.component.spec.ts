@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { LeafletMap, Marker, Polyline } from 'leaflet';
+import { LatLngBounds, LeafletMap, Marker, Polyline } from 'leaflet';
 import { of, Subject, throwError } from 'rxjs';
 import { routes } from '../app.routes';
 import { MapComponent } from '../map/map.component';
@@ -88,6 +88,63 @@ describe('Track detail page', () => {
     expect(map.getCenter().lat).toBeCloseTo(48);
     expect(map.getZoom()).toBe(9);
     expect(fitBounds).not.toHaveBeenCalled();
+  });
+
+  it('shows the campaign hash in the description and popup and frames it with the route', async () => {
+    const geoHash = {
+      location: [50.317037846887935, 20.43912118783582] as [number, number],
+      date: '2026-12-26', djia: '50234.93',
+    };
+    service.getTrack.mockReturnValueOnce(of({ ...track, geoHash }));
+    const fitBounds = vi.spyOn(LeafletMap.prototype, 'fitBounds');
+    await harness.navigateByUrl('/tracks/first', TrackComponent);
+
+    const label = 'Geohash for 2026-12-26 is 50.317038/20.439121';
+    const description = harness.routeNativeElement!.querySelector('.track-description')!;
+    expect(description.textContent).toContain(track.description);
+    expect(description.textContent).toContain(label);
+    const markers = snapMarkers();
+    expect(markers).toHaveLength(1);
+    expect(markers[0].getLatLng().lat).toBe(geoHash.location[0]);
+    expect(markers[0].getLatLng().lng).toBe(geoHash.location[1]);
+    expect(harness.routeNativeElement!.querySelector('.leaflet-marker-icon')?.getAttribute('src'))
+      .toBe('pin-target.png');
+    const bounds = new LatLngBounds(fitBounds.mock.calls.at(-1)![0]);
+    expect(bounds.contains(geoHash.location)).toBe(true);
+    expect(bounds.contains([50, 20])).toBe(true);
+    expect(bounds.contains([50.1, 20.1])).toBe(true);
+
+    markers[0].openPopup();
+    await harness.fixture.whenStable();
+    expect(harness.routeNativeElement!.querySelector('.leaflet-popup-content')?.textContent).toBe(label);
+    fitBounds.mockRestore();
+  });
+
+  it('shows the campaign map and description even without recorded points or user description', async () => {
+    service.getTrack.mockReturnValueOnce(of({
+      ...track, description: '', trackPoints: [],
+      geoHash: { location: [0, -20.25], date: '2026-12-25', djia: '50234.93' },
+    }));
+    await harness.navigateByUrl('/tracks/first', TrackComponent);
+    expect(harness.routeNativeElement!.querySelector('app-map')).not.toBeNull();
+    expect(snapMarkers()).toHaveLength(1);
+    expect(harness.routeNativeElement!.querySelector('.track-description')?.textContent)
+      .toContain('Geohash for 2026-12-25 is 0.000000/-20.250000');
+  });
+
+  it('removes the campaign marker and text when navigating to a regular track', async () => {
+    service.getTrack.mockReturnValueOnce(of({
+      ...track, geoHash: { location: [50.3, 20.4], date: '2026-12-26', djia: '50234.93' },
+    }));
+    await harness.navigateByUrl('/tracks/first', TrackComponent);
+    const previousMarker = snapMarkers()[0];
+    const remove = vi.spyOn(previousMarker, 'remove');
+    service.getTrack.mockReturnValueOnce(of({ ...track, id: 'second', geoHash: null }));
+    await harness.navigateByUrl('/tracks/second', TrackComponent);
+    expect(remove).toHaveBeenCalled();
+    expect(snapMarkers()).toHaveLength(0);
+    expect(harness.routeNativeElement!.querySelector('.track-description')?.textContent)
+      .not.toContain('Geohash for');
   });
 
   it('shows a loading state until the detail request completes', async () => {
@@ -226,7 +283,7 @@ describe('Track detail page', () => {
     snapsService.getSnaps.mockImplementation(bounds => of(bounds.contains(photo.location) ? [photo] : []));
     await harness.navigateByUrl('/tracks/first', TrackComponent);
     expect(harness.routeNativeElement!.querySelectorAll('app-snap-card')).toHaveLength(1);
-    expect(harness.routeNativeElement!.querySelector('.during-walk')).not.toBeNull();
+    expect(harness.routeNativeElement!.querySelector('.during-activity')).not.toBeNull();
     expect(snapMarkers()).toHaveLength(1);
     expect(boundingBox.southWest.location).toEqual([50.76341154053807, 20.411318074911833]);
   });

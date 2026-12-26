@@ -67,7 +67,7 @@
   border-radius: 12px
   app-snap-card
     display: block
-  &.during-walk
+  &.during-activity
     outline: 2px solid var(--mat-sys-primary)
     background: var(--mat-sys-primary-container)
 
@@ -78,13 +78,22 @@
   border-radius: 16px
 
 .track-description
-  margin-top: 2rem
-  h2
-    font: var(--mat-sys-title-large)
+  display: grid
+  align-items: start
+  gap: 1.5rem
+  margin: 0.75rem 0 1.25rem
+  &.has-campaign
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr)
   p
+    margin: 0
+    font-size: 1.125rem
     line-height: 1.7
     white-space: pre-wrap
     overflow-wrap: anywhere
+  .campaign-info
+    display: block
+    grid-column: 2
+    margin: 0
 
 .page-status, .empty-map
   padding: 2rem 0
@@ -105,6 +114,10 @@
     padding: 1rem 1rem 2rem
   .track-header h1
     font: var(--mat-sys-headline-medium)
+  .track-description.has-campaign
+    grid-template-columns: minmax(0, 1fr)
+    .campaign-info
+      grid-column: 1
   .track-stats
     gap: 0.5rem
     > div

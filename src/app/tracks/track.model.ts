@@ -1,3 +1,5 @@
+import { GeoHash } from '../geohashing/geo-hash.model';
+
 export interface Location {
   location: [number, number]; // lat/lng
 }
@@ -23,4 +25,5 @@ export interface Track {
   distance: number;
   boundingBox: BoundingBox;
   trackPoints: TrackPoint[];
+  geoHash?: GeoHash | null;
 }

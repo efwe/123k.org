@@ -14,6 +14,21 @@
   } @else if (track(); as track) {
     <header class="track-header">
       <h1>{{ track.title }}</h1>
+      @if (track.description || geoHashDescription()) {
+        <section class="track-description" [class.has-campaign]="track.geoHash" aria-label="About this track">
+          @if (track.description) {
+            <p>{{ track.description }}</p>
+          }
+          @if (geoHashDescription(); as description) {
+            <dl class="track-stats campaign-info" aria-label="Geohash campaign">
+              <div>
+                <dt>Geohash campaign</dt>
+                <dd class="date-value">{{ description }}</dd>
+              </div>
+            </dl>
+          }
+        </section>
+      }
       <p class="track-date">{{ track.startTime | date:'fullDate' }}</p>
     </header>
 
@@ -42,7 +57,7 @@
 
     <div class="track-content">
       <section class="track-snaps" aria-labelledby="snaps-heading" [attr.aria-busy]="snapsLoading()">
-        <h2 id="snaps-heading">During this walk</h2>
+        <h2 id="snaps-heading">During this activity</h2>
         @if (snapsLoading()) {
           <p role="status">Loading snaps…</p>
         } @else if (snapsError(); as message) {
@@ -51,17 +66,17 @@
         } @else {
           <div class="snap-list">
             @for (snap of visibleSnaps(); track snap.id) {
-              <figure class="track-snap during-walk">
+              <figure class="track-snap during-activity">
                 <app-snap-card #card [snap]="snap" (cardClick)="card.openImage()" />
               </figure>
             } @empty {
-              <p>No snaps taken during this walk.</p>
+              <p>No snaps taken during this activity.</p>
             }
           </div>
         }
       </section>
 
-      @if (track.trackPoints.length) {
+      @if (track.trackPoints.length || track.geoHash) {
         <section class="track-map" aria-label="Track map">
           <app-map />
         </section>
@@ -69,12 +84,5 @@
         <p class="empty-map">No location data is available for this track.</p>
       }
     </div>
-
-    @if (track.description) {
-      <section class="track-description" aria-labelledby="description-heading">
-        <h2 id="description-heading">About this track</h2>
-        <p>{{ track.description }}</p>
-      </section>
-    }
   }
 </main>
